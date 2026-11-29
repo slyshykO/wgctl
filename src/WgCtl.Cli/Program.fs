@@ -15,13 +15,13 @@ let private serverOption =
         | _ -> Ok ())
 
 let private run (server: string option) =
-    printfn "wgctl - WireGuard management over SSH"
+    printn "wgctl - WireGuard management over SSH"
 
     match server with
-    | Some value -> printfn "Server: %s" value
+    | Some value -> printn $"Server: {value}"
     | None -> ()
 
-    printfn "VPN management commands are not implemented yet."
+    printn "VPN management commands are not implemented yet."
     0
 
 [<EntryPoint>]

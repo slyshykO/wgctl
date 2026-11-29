@@ -28,6 +28,8 @@ The plan's `wgctl init`, `add`, and other commands are proposed interfaces, not 
 
 Use four-space indentation for F#. Prefer PascalCase for modules, types, and union cases; camelCase for functions and values. Keep validation and configuration transformations separate from transport side effects. No formatter or linter is configured; document tooling when introduced.
 
+Do not use printf-style functions (printf, printfn, sprintf, failwithf, etc.) or placeholder format strings. Use F# interpolated strings instead, for example Console.WriteLine($"Server: {server}").
+
 ## Testing Guidelines
 
 No test framework or coverage threshold is established. Use descriptive behavior-based test names, such as `duplicate peer names are rejected`. Prioritize IP allocation, configuration generation/parsing, telemetry parsing, safe argument construction, and persistence recovery. Use isolated environments for integration tests that modify networking.
