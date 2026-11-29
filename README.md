@@ -14,14 +14,16 @@ Install the .NET 11 SDK. `global.json` selects the latest installed stable
 
 ```sh
 dotnet build
+dotnet test
 dotnet run --project src/WgCtl.Cli -- --help
 dotnet run --project src/WgCtl.Cli -- --version
 dotnet run --project src/WgCtl.Cli -- --server home-vps
 ```
 
-Source code lives in `src/WgCtl.Cli/Program.fs`. No automated test project or
-formatter is configured yet. For parser smoke checks, verify that `--help`
-succeeds and that `--server` without a value or an unknown option exits nonzero.
+Source code lives in `src/WgCtl.Cli/Program.fs`. The F# xUnit test project at
+`tests/WgCtl.Tests/WgCtl.Tests.fsproj` is included in `wgctl.slnx` and targets
+.NET 11. Its CLI smoke tests check help, version, and invalid arguments.
+No formatter is configured yet.
 
 ## Native AOT
 

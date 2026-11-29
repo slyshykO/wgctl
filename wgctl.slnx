@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/WgCtl.Cli/WgCtl.Cli.fsproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WgCtl.Tests/WgCtl.Tests.fsproj" />
+  </Folder>
 </Solution>
