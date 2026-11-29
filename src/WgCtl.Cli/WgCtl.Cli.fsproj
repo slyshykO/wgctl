@@ -10,6 +10,11 @@
     <PublishTrimmed>true</PublishTrimmed>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
+
+    <!-- Disable GitInfo's default Version/PackageVersion formatting -->
+    <GitVersion>false</GitVersion>
+    <!-- Prevent SDK from appending full commit hash to InformationalVersion -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(PublishAot)' == 'true'">
@@ -31,5 +36,34 @@
 
   <ItemGroup>
     <PackageReference Include="FSharp.SystemCommandLine" Version="2.3.1" />
+    <PackageReference Include="GitInfo" Version="3.6.1" />
   </ItemGroup>
+
+  <Target Name="SetGitDescribeLikeVersion" DependsOnTargets="GitVersion" BeforeTargets="GenerateAssemblyInfo;GetAssemblyVersion;GenerateNuspec;GetPackageContents">
+
+    <PropertyGroup>
+      <!-- 1) If HEAD is exactly tagged, prefer that -->
+      <_GitDescribeCore Condition="'$(GitTag)' != ''">$(GitTag)</_GitDescribeCore>
+
+      <!-- 2) Otherwise mimic: <baseTag>-<n>-g<hash> -->
+      <_GitDescribeCore Condition="'$(_GitDescribeCore)' == '' and '$(GitBaseTag)' != '' and '$(GitCommits)' != ''">
+        $(GitBaseTag)-$(GitCommits)-g$(GitCommit)
+      </_GitDescribeCore>
+
+      <!-- 3) If no tags at all, mimic `always` -->
+      <_GitDescribeCore Condition="'$(_GitDescribeCore)' == ''">$(GitCommit)</_GitDescribeCore>
+
+      <!-- 4) Dirty flag like `dirty=+` -->
+      <_GitDirtySuffix Condition="'$(GitIsDirty)' == 'True' or '$(GitIsDirty)' == 'true' or '$(GitIsDirty)' == '1'">+</_GitDirtySuffix>
+      <_GitDirtySuffixNuget Condition="'$(GitIsDirty)' == 'True' or '$(GitIsDirty)' == 'true' or '$(GitIsDirty)' == '1'">+dirty</_GitDirtySuffixNuget>
+
+      <!-- Apply -->
+      <Version>$(_GitDescribeCore)$(_GitDirtySuffixNuget)</Version>
+      <PackageVersion>$(_GitDescribeCore)$(_GitDirtySuffixNuget)</PackageVersion>
+
+      <!-- Optional: if you want to be explicit -->
+      <InformationalVersion>$(_GitDescribeCore)$(_GitDirtySuffix)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+
 </Project>
