@@ -27,9 +27,27 @@ No formatter is configured yet.
 
 ## Native AOT
 
-Native AOT is enabled in the project. Publishing requires the native compiler
-and platform SDK for the target OS. For example, on Windows with the Visual
-Studio C++ build tools installed:
+Native AOT is enabled in the project. `build` defaults to the current x64 host:
+`win-x64` on Windows and `linux-x64` on Linux. Matching host targets run ordinary
+`dotnet publish` using the project's AOT settings, without Zig discovery,
+cross-compilation targets, or changes to `PATH`.
+
+```powershell
+.\build.bat build                         # Windows x64 -> artifacts/win-x64/wgctl.exe
+.\build.bat build -r win-x64               # Explicit native Windows target
+.\build.bat build --wsl WLinux             # Native Linux x64 build inside WLinux
+```
+
+```sh
+bash ./build.sh build                     # Linux x64 -> artifacts/linux-x64/wgctl
+bash ./build.sh build -r linux-x64         # Explicit native Linux target
+```
+
+Install the normal [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/#prerequisites):
+Visual Studio's Desktop development with C++ workload on Windows, or the native
+compiler and development libraries required by your Linux distribution.
+Windows targets require a Windows x64 host and cannot be built via `--wsl`.
+The equivalent direct Windows publish command is:
 
 ```sh
 dotnet publish src/WgCtl.Cli/WgCtl.Cli.fsproj -c Release -r win-x64 -o artifacts/win-x64
@@ -59,6 +77,88 @@ See Microsoft's [AOT optimization guidance](https://learn.microsoft.com/en-us/do
 and [trimming feature switches](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/trimming-options#trim-framework-library-features)
 for the size and diagnostics tradeoffs.
 
-For Linux, run the equivalent command on a Linux build host with `-r linux-x64`.
+### Cross-compiling for Linux
+
+For Linux targets other than the matching native x64 host target, the build
+scripts use the Zig-based cross-compilation approach ported from
+`test-arm-aot`. They publish wgctl from Windows or Linux using the bundled
+[PublishAotCross targets](build/PublishAotCross/README.md).
+
+Install the .NET 11 SDK, Zig, and LLVM's `llvm-objcopy` for the **build host**.
+Linux/WSL also requires Bash. No separate Clang installation is needed for this
+build path. Initial restore requires NuGet access. Use tool installation paths
+without spaces: the script removes entries containing spaces from the child
+process's `PATH`, as in the reference project.
+
+On Windows:
+
+```powershell
+.\build.bat tools
+.\build.bat build -r linux-arm            # ARM32 with glibc
+.\build.bat build -r linux-musl-arm       # ARM32 with musl
+.\build.bat build -r linux-x64            # x64 Linux VPS
+.\build.bat build -r linux-arm64
+.\build.bat build --wsl WLinux -r linux-arm64
+```
+
+On Linux (including inside WSL):
+
+```sh
+bash ./build.sh tools
+bash ./build.sh build -r linux-arm
+bash ./build.sh build --runtime linux-musl-arm
+```
+
+Both launchers run `dotnet fsi --exec build.fsx -- <command>`. Use `--help` for
+usage. Supported Linux target RIDs are `linux-x64`, `linux-arm`, `linux-arm64`,
+`linux-musl-x64`, `linux-musl-arm`, and `linux-musl-arm64`. Options are not forwarded
+to `dotnet publish`. The `--wsl` option requires a distribution name and uses the
+.NET SDK and build tools installed **inside that distribution** (Zig and LLVM
+for cross-compilation, the normal native toolchain for `linux-x64`). If no RID is
+supplied, the distribution chooses the native default. Replace `WLinux`
+with your distribution name; its default `dotnet` must resolve to a compatible
+.NET 11 SDK.
+
+`tools` reports the selected Zig and llvm-objcopy versions and paths. A valid
+`ZIG_BIN` executable takes precedence for Zig. Otherwise discovery selects the
+newest reported version under `~/bin` (including `_compilers` and `compilers`),
+`D:/bin/_compilers` on Windows, or `/opt`, then falls back to `PATH`. Versioned
+llvm-objcopy names such as `llvm-objcopy-18` are supported.
+
+The cross-compilation path publishes Release Native AOT with trimming, single-file
+publishing, symbol stripping, invariant globalization, and the existing size
+optimizations. It allows ten minutes for publishing. Outputs are placed in:
+
+```text
+artifacts/<RID>/wgctl
+```
+
+For example, the ARM32 executable is `artifacts/linux-arm/wgctl`. Copy it to a
+compatible target, make it executable with `chmod +x wgctl`, and run `./wgctl --help`.
+No .NET runtime is required on the target. Native library and loader compatibility
+still matter: `linux-arm` uses the ARM hard-float glibc ABI, while `linux-musl-arm`
+selects musl. Check the resulting ELF and the target system before deployment;
+successful cross-compilation alone does not verify execution on ARM hardware.
+
+Only cross-builds opt in to the custom toolchain with `PublishAotCross=true`;
+native builds explicitly disable it. Ordinary `dotnet build`, `dotnet test`, and
+native publishing do not require Zig. The bundled targets bypass the SDK's
+cross-OS restriction and retain the reference project's linker workarounds; see
+their [notes](build/PublishAotCross/README.md) for limitations.
+
+Validation of this port used .NET 11 and Zig 0.17.1:
+
+| Build host | LLVM | Successfully published targets |
+| --- | --- | --- |
+| Windows x64 | 21.1.7 | `linux-arm`, `linux-musl-arm`, `linux-x64` |
+| WSL WLinux x64 | 19.1.7 | `linux-arm64` |
+
+The ARM outputs were inspected as ELF executables, and the Windows-built
+`linux-x64` executable ran `--help` successfully in WLinux. ARM hardware execution
+has not been verified. Native publishing without Zig was also verified on
+Windows x64 and Linux x64 (WLinux); both executables passed a `--help` smoke check.
+Publishing emits FSharp.Core 11.0.101 AOT/trim warnings
+`IL3053` and `IL2104`; these remain visible and are not suppressed.
+
 See [the implementation plan](wgctl_implementation_plan_en.md) for architecture,
 scope, and security requirements.

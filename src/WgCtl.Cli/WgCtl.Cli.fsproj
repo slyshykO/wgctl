@@ -66,4 +66,7 @@
     </PropertyGroup>
   </Target>
 
+  <!-- The build launchers opt in to Zig; normal builds and Windows publishing use the SDK toolchain. -->
+  <Import Project="../../build/PublishAotCross/PublishAotCross.targets"
+          Condition="'$(PublishAotCross)' == 'true' and '$(PublishAot)' == 'true'" />
 </Project>

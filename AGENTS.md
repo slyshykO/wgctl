@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository currently contains only `wgctl_implementation_plan_en.md`; implementation, tests, assets, and build configuration have not been added. Read that plan before changing scope.
+Read `wgctl_implementation_plan_en.md` before changing scope. The CLI scaffold is in `src/WgCtl.Cli`, its xUnit tests are in `tests/WgCtl.Tests`, and both are included in `wgctl.slnx`. Cross-compilation launchers at the repository root use the vendored targets in `build/PublishAotCross`.
 
 The planned application is an F# Native AOT CLI for managing one WireGuard VPS over SSH. Organize future code under `src/` into these logical modules, which may initially share one project:
 
@@ -15,12 +15,17 @@ Place automated tests under `tests/`. Keep the MVP focused on standard WireGuard
 
 ## Build, Test, and Development Commands
 
-No build or test commands work yet because no solution or project exists. After scaffolding, document exact project paths and the selected SDK. Expected commands, run from the relevant project directory, are:
+Use the .NET 11 SDK selected by `global.json` (11.0.100 or a later stable 11.0 feature band). Run these commands from the repository root:
 
 - `dotnet build`: compile the project.
-- `dotnet test`: run the test project once configured.
-- `dotnet run -- --help`: inspect CLI usage once implemented.
-- `dotnet publish -c Release -r linux-x64 -p:PublishAot=true`: validate a Linux Native AOT build with the required toolchain.
+- `dotnet test wgctl.slnx`: run `tests/WgCtl.Tests/WgCtl.Tests.fsproj`.
+- `dotnet run --project src/WgCtl.Cli -- --help`: inspect CLI usage.
+- `.\build.bat build` / `bash ./build.sh build`: publish natively for the current x64 host (`win-x64` or `linux-x64`) using ordinary `dotnet publish`, with no Zig dependency.
+- `.\build.bat build --wsl WLinux`: publish natively for Linux x64 inside the distribution.
+- `.\build.bat tools` / `bash ./build.sh tools`: discover Zig and llvm-objcopy.
+- `.\build.bat build -r linux-arm` / `bash ./build.sh build -r linux-arm`: publish with Zig to `artifacts/linux-arm/`; also supports x64/ARM64 and musl variants.
+- `.\build.bat build --wsl WLinux -r linux-arm64`: publish using the named WSL distribution's .NET 11 toolchain.
+- `dotnet publish src/WgCtl.Cli/WgCtl.Cli.fsproj -c Release -r win-x64 -o artifacts/win-x64`: publish using the normal Windows native toolchain.
 
 The plan's `wgctl init`, `add`, and other commands are proposed interfaces, not existing functionality.
 
@@ -32,7 +37,7 @@ Do not use printf-style functions (printf, printfn, sprintf, failwithf, etc.) or
 
 ## Testing Guidelines
 
-No test framework or coverage threshold is established. Use descriptive behavior-based test names, such as `duplicate peer names are rejected`. Prioritize IP allocation, configuration generation/parsing, telemetry parsing, safe argument construction, and persistence recovery. Use isolated environments for integration tests that modify networking.
+xUnit is configured; no coverage threshold is established. Use descriptive behavior-based test names, such as `duplicate peer names are rejected`. Prioritize IP allocation, configuration generation/parsing, telemetry parsing, safe argument construction, and persistence recovery. Use isolated environments for integration tests that modify networking. Validate build-tool changes with an actual cross-publish and inspect the resulting architecture; report hardware execution separately.
 
 ## Commit & Pull Request Guidelines
 
