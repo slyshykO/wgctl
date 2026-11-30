@@ -420,7 +420,15 @@ module Build =
     open System.Runtime.InteropServices
 
     let private supportedRuntimes =
-        [ "win-x64"; "linux-x64"; "linux-arm"; "linux-arm64"; "linux-musl-x64"; "linux-musl-arm"; "linux-musl-arm64" ]
+        [
+            "win-x64"
+            "linux-x64"
+            "linux-arm"
+            "linux-arm64"
+            "linux-musl-x64"
+            "linux-musl-arm"
+            "linux-musl-arm64"
+        ]
 
     let private nativeRuntime () =
         if RuntimeInformation.OSArchitecture <> Architecture.X64 then
@@ -432,7 +440,8 @@ module Build =
         else
             None
 
-    let private outputDirectory runtime = IO.Path.Combine(rootDir, "artifacts", runtime)
+    let private outputDirectory runtime =
+        IO.Path.Combine(rootDir, "artifacts", runtime)
 
     let private publishArguments runtime =
         [
@@ -453,11 +462,7 @@ module Build =
 
     let private buildNative runtime =
         Console.WriteLine($"Publishing wgctl for {runtime} with the host's native toolchain...")
-        RunCmd.run
-            false
-            "dotnet"
-            (publishArguments runtime @ [ "-p:PublishAotCross=false" ])
-            None
+        RunCmd.run false "dotnet" (publishArguments runtime @ [ "-p:PublishAotCross=false" ]) None
         reportExecutable runtime
 
     let private buildCross runtime =
@@ -467,14 +472,12 @@ module Build =
         let zig =
             match ToolDiscovery.findZig () with
             | Some tool -> tool
-            | None ->
-                failwith "Zig not found. Install Zig or set the ZIG_BIN environment variable."
+            | None -> failwith "Zig not found. Install Zig or set the ZIG_BIN environment variable."
 
         let llvmObjcopy =
             match ToolDiscovery.findLlvmObjcopy () with
             | Some tool -> tool
-            | None ->
-                failwith "llvm-objcopy not found. Install LLVM or ensure it is on PATH."
+            | None -> failwith "llvm-objcopy not found. Install LLVM or ensure it is on PATH."
 
         let extraPath =
             zig.BinDirectory + string IO.Path.PathSeparator + llvmObjcopy.BinDirectory
@@ -511,12 +514,14 @@ module Build =
 
     let private buildLocal requestedRuntime =
         let hostRuntime = nativeRuntime ()
+
         let runtime =
             match requestedRuntime, hostRuntime with
             | Some runtime, _ -> runtime
             | None, Some runtime -> runtime
             | None, None ->
-                failwith "Native publishing requires Windows x64 or Linux x64. Use -r to select a Linux cross-compilation target."
+                failwith
+                    "Native publishing requires Windows x64 or Linux x64. Use -r to select a Linux cross-compilation target."
 
         if Some runtime = hostRuntime then
             buildNative runtime
@@ -602,7 +607,8 @@ Runtimes:
 
 Environment:
   ZIG_BIN      Optional path to a Zig executable; a valid binary takes priority.
-""")
+"""
+    )
 
 let main () =
     if Args.helpRequested () then
@@ -623,4 +629,5 @@ if IsMain.isEntryScript (System.IO.Path.Combine [| __SOURCE_DIRECTORY__; __SOURC
     with error ->
         System.Console.Error.WriteLine(error.Message)
         System.Environment.ExitCode <- 1
+
     exit System.Environment.ExitCode
