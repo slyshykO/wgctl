@@ -33,9 +33,19 @@ module Args =
 
     open System
 
-    let args () =
+    let private rawArgs () =
         let argv = fsi.CommandLineArgs
         if argv.Length > 1 then argv.[1..] else [||]
+
+    let args () =
+        rawArgs () |> Array.takeWhile (fun arg -> arg <> "--")
+
+    let appArgs () =
+        let args = rawArgs ()
+
+        match args |> Array.tryFindIndex (fun arg -> arg = "--") with
+        | Some index -> args.[index + 1 ..]
+        | None -> [||]
 
     let subcommand () =
         let args = args ()
@@ -93,7 +103,7 @@ module Args =
         | _ -> false
 
     let helpRequested () =
-        fsi.CommandLineArgs
+        args ()
         |> Array.exists (function
             | "-h"
             | "--help" -> true
@@ -421,6 +431,28 @@ module RunCmd =
         if child.ExitCode <> 0 then
             failwith $"Process exited with code {child.ExitCode}: {exe}"
 
+module Run =
+    let run () =
+        let configuration =
+            if Args.containsArg [ "--release" ] then
+                "Release"
+            else
+                "Debug"
+
+        RunCmd.run
+            false
+            "dotnet"
+            [
+                "run"
+                "--project"
+                System.IO.Path.Combine(rootDir, "src", "WgCtl.Cli", "WgCtl.Cli.fsproj")
+                "--configuration"
+                configuration
+                "--"
+                yield! Args.appArgs ()
+            ]
+            None
+
 module Build =
     open System
     open System.Runtime.InteropServices
@@ -603,11 +635,18 @@ let usage () =
 Subcommands:
   tools        Find Zig and llvm-objcopy (including llvm-objcopy-XX) and print their versions and paths.
   build        Publish wgctl as a Release Native AOT executable to artifacts/<RID>/.
+  run          Run wgctl through dotnet run (Debug by default).
 
 Options:
   -h, --help          Show this help.
   -r, --runtime RID   Target runtime (default: win-x64 on Windows x64, linux-x64 on Linux x64).
   --wsl DISTRO        Run build in the named WSL distribution (Windows only).
+  --release           Use Release configuration for run.
+  -- [app arguments]  Pass remaining arguments to wgctl when using run.
+
+Examples:
+  bash ./make.sh run -- --help
+  bash ./make.sh run --release -- status --server home-vps
 
 Runtimes:
   win-x64, linux-x64, linux-arm, linux-arm64, linux-musl-x64, linux-musl-arm, linux-musl-arm64.
@@ -627,6 +666,7 @@ let main () =
         | None -> usage ()
         | Some _ when Args.hasSubcommand "tools" -> ToolDiscovery.printTools ()
         | Some _ when Args.hasSubcommand "build" -> Build.build ()
+        | Some _ when Args.hasSubcommand "run" -> Run.run ()
         | Some subcommand ->
             System.Console.Error.WriteLine($"Unknown subcommand: {subcommand}")
             System.Environment.ExitCode <- 1

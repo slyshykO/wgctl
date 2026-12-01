@@ -31,6 +31,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Transport.fs" />
+    <Compile Include="Status.fs" />
+    <Compile Include="StatusCommand.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
