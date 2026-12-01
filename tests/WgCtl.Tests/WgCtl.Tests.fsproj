@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Include="Tests.fs" />
+    <Compile Include="SignalTests.fs" />
     <Compile Include="ProcessProbe.fs" />
   </ItemGroup>
 

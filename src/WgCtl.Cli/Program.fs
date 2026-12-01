@@ -3,7 +3,9 @@ module WgCtl.Cli.Program
 open System
 open System.CommandLine
 open System.IO
+open System.Runtime.InteropServices
 open System.Threading
+open System.Threading.Tasks
 open FSharp.SystemCommandLine
 open WgCtl.Transport
 open WgCtl.WireGuard
@@ -127,14 +129,36 @@ let mainWith
 let main argv =
     use cancellation = new CancellationTokenSource()
 
-    let cancel =
-        ConsoleCancelEventHandler(fun _ event ->
-            event.Cancel <- true
-            cancellation.Cancel())
+    let completed =
+        TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
 
-    Console.CancelKeyPress.AddHandler cancel
+    let cancel () =
+        try
+            cancellation.Cancel()
+        with :? ObjectDisposedException ->
+            ()
+
+    let onTermination (context: PosixSignalContext) =
+        context.Cancel <- true
+        cancel ()
+
+        // Windows close/shutdown notifications cannot be suppressed. Allow the
+        // command's bounded cleanup to finish before returning to the OS.
+        if OperatingSystem.IsWindows() then
+            completed.Task.Wait(TimeSpan.FromSeconds 3.) |> ignore
+
+    use terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, onTermination)
+    use hangup = PosixSignalRegistration.Create(PosixSignal.SIGHUP, onTermination)
+
+    let cancelHandler =
+        ConsoleCancelEventHandler(fun _ e ->
+            e.Cancel <- true
+            cancel ())
+
+    Console.CancelKeyPress.AddHandler cancelHandler
 
     try
         (mainWith (ProcessExecutor()) Console.Out Console.Error cancellation.Token argv).GetAwaiter().GetResult()
     finally
-        Console.CancelKeyPress.RemoveHandler cancel
+        completed.TrySetResult() |> ignore
+        Console.CancelKeyPress.RemoveHandler cancelHandler

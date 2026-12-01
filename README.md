@@ -64,8 +64,11 @@ NUL are rejected. Never pass secrets as command arguments through the transport.
 
 `--timeout` defaults to 30 seconds (range 1–86400) and is shared across all four
 command executions, including connection and output draining. Ctrl+C cancels
-the operation. Timeout/cancellation attempts to kill the local child process
-tree and waits up to two additional seconds for cleanup. It cannot guarantee
+the operation. SIGTERM and SIGHUP also request cancellation and wait for command
+cleanup on Linux. Signal registrations are removed when the command finishes.
+Windows close/shutdown callbacks allow up to three seconds for cleanup, subject
+to the operating system's termination limits. Timeout/cancellation attempts to
+kill the local child process tree and waits up to two additional seconds for cleanup. It cannot guarantee
 termination of detached descendants or commands already running on an SSH
 server. Output streams are drained concurrently and limited independently to
 4,194,304 UTF-16 characters. stdin is closed; the transport is noninteractive.
