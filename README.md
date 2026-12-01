@@ -88,6 +88,19 @@ dotnet run --project src/WgCtl.Cli -- --version
 dotnet run --project src/WgCtl.Cli -- --server home-vps status
 ```
 
+The build launcher also runs wgctl through `dotnet run`: use `bash ./make.sh run`
+for Debug or `bash ./make.sh run --release` for Release. On Windows, use
+`.\make.bat run` or `.\make.bat run --release`.
+Pass application arguments after `--`, for example:
+
+```sh
+bash ./make.sh run -- --help
+bash ./make.sh run --release -- status --server home-vps
+```
+
+Options after `--` belong to wgctl; `run --help` shows the launcher's help,
+while `run -- --help` shows wgctl's help. The same separator works with `make.bat`.
+
 The logical transport and WireGuard modules share `src/WgCtl.Cli` for now:
 `Transport.fs` contains process/SSH execution, `Status.fs` contains telemetry
 parsing and acquisition, `StatusCommand.fs` renders results, and `Program.fs`
