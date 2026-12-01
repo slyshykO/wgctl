@@ -2,10 +2,78 @@
 
 An F# console application for managing a WireGuard VPS over SSH.
 
-The initial scaffold uses [FSharp.SystemCommandLine](https://github.com/JordanMarr/FSharp.SystemCommandLine)
-2.3.1 for option parsing. It supports `--help`, `--version`, and `--server` (`-s`).
-The server option currently only prints the selected target. VPN commands,
-connection profiles, and SSH execution are not implemented yet.
+The CLI uses [FSharp.SystemCommandLine](https://github.com/JordanMarr/FSharp.SystemCommandLine)
+2.3.1 and the system OpenSSH client. The first functional command is `status`;
+configuration storage and commands that change the VPN remain future work.
+
+## Read-only status
+
+```sh
+wgctl --server home-vps status
+wgctl status --server user@vpn.example.net --interface wg0
+wgctl status --server home-vps --ssh-config "/path with spaces/config" --timeout 15
+wgctl status --server home-vps --sudo
+wgctl status --local
+```
+
+Select exactly one of `--server` (`-s`) and `--local`. With `--server`, Windows
+and Linux clients use `ssh` from PATH; OpenSSH resolves the alias, host, user,
+port, identity, agent and jump hosts using its normal configuration. `--ssh-config`
+passes an alternative file through `ssh -F`. There is no wgctl connection-profile
+file or remote agent. With `--local`, `wg` runs directly on the current machine
+without a shell. The initial status format and interface validation target Linux
+WireGuard tools; interface names use 1–15 ASCII letters, digits, `_`, `.` or `-`.
+
+The Linux SSH server must have a POSIX-compatible login shell and `wg` on PATH.
+An already trusted host key and noninteractive key/agent authentication are
+required. `BatchMode=yes` and `StrictHostKeyChecking=yes` prevent password and
+host-key prompts. SSH forwarding, `LocalCommand`, background master creation and
+configured `RemoteCommand` are disabled for this invocation. Trusted SSH config
+features such as `ProxyCommand`/`ProxyJump` still work. A config file is trusted
+local input, not a sandboxed data file. No SSH config or known_hosts is edited.
+
+Run with sufficient privileges or explicitly select `--sudo`, which invokes
+`sudo -n -- wg ...`; password prompts and TTY-dependent sudo policies are not
+supported. The tool does not install WireGuard or change sudo permissions.
+
+`status` reads only these four commands, displaying all interfaces by default:
+
+```sh
+wg show interfaces
+wg show all endpoints
+wg show all latest-handshakes
+wg show all transfer
+```
+
+`--interface` (`-i`) filters the displayed result after reading. The output shows
+public peer keys, endpoint, last handshake in UTC (`never` for zero), and exact
+unsigned 64-bit RX/TX byte counters. Empty interfaces and a system with no
+interfaces are distinguished. A handshake is an observation, not proof that a
+peer is currently online. These four reads are not an atomic snapshot; differing
+peer sets produce a retryable error instead of invented zero values. Changes
+that occur between reads without changing the peer set cannot be detected.
+
+Neither `dump` nor `showconf` is used: those forms can expose private/preshared
+keys. No configuration, services, firewall rules or VPN peers are changed.
+
+Local arguments use `ProcessStartInfo.ArgumentList`, with `UseShellExecute=false`.
+For SSH, every remote word is additionally quoted for the server's POSIX shell,
+including embedded single quotes, empty values and newlines. The destination
+is validated and follows `--` to prevent option injection. Arguments containing
+NUL are rejected. Never pass secrets as command arguments through the transport.
+
+`--timeout` defaults to 30 seconds (range 1–86400) and is shared across all four
+command executions, including connection and output draining. Ctrl+C cancels
+the operation. Timeout/cancellation attempts to kill the local child process
+tree and waits up to two additional seconds for cleanup. It cannot guarantee
+termination of detached descendants or commands already running on an SSH
+server. Output streams are drained concurrently and limited independently to
+4,194,304 UTF-16 characters. stdin is closed; the transport is noninteractive.
+
+Exit codes: `0` success; `1` execution, parsing or command-line syntax failure;
+`2` invalid target/options or missing requested interface; `124` timeout;
+`130` cancellation. Failures do not print a partial status table. External
+terminal control characters are removed from diagnostic output.
 
 ## Development
 
@@ -17,13 +85,33 @@ dotnet build
 dotnet test
 dotnet run --project src/WgCtl.Cli -- --help
 dotnet run --project src/WgCtl.Cli -- --version
-dotnet run --project src/WgCtl.Cli -- --server home-vps
+dotnet run --project src/WgCtl.Cli -- --server home-vps status
 ```
 
-Source code lives in `src/WgCtl.Cli/Program.fs`. The F# xUnit test project at
-`tests/WgCtl.Tests/WgCtl.Tests.fsproj` is included in `wgctl.slnx` and targets
-.NET 11. Its CLI smoke tests check help, version, and invalid arguments.
-No formatter is configured yet.
+The logical transport and WireGuard modules share `src/WgCtl.Cli` for now:
+`Transport.fs` contains process/SSH execution, `Status.fs` contains telemetry
+parsing and acquisition, `StatusCommand.fs` renders results, and `Program.fs`
+wires the CLI. `ICommandExecutor` is injected into `Status.read` and
+`Program.mainWith` so tests never need a VPS or real WireGuard installation.
+
+The xUnit project in `tests/WgCtl.Tests` covers argument safety, POSIX quoting,
+SSH options, parsing, cancellation, deadlines, errors and CLI behavior using a
+fake executor. Its `ProcessProbe.fs` entry point is a harmless helper used by
+process integration tests for argument round trips, simultaneous stdout/stderr,
+closed stdin, output limits, timeouts, cancellation and process-tree cleanup.
+The POSIX-shell integration test runs on Unix; the other process tests also
+support Windows. No test connects to SSH or modifies networking.
+
+```sh
+dotnet build -c Release --warnaserror
+dotnet test wgctl.slnx -c Release
+dotnet tool install --tool-path .tools fantomas --version 8.1.3
+.tools/fantomas src/WgCtl.Cli tests/WgCtl.Tests
+```
+
+New F# code was formatted with Fantomas 8.1.3 defaults; this checkout has no
+`.editorconfig`. Use a local tool installation outside the repository if you do
+not want a `.tools` directory here.
 
 ## Native AOT
 
@@ -168,6 +256,15 @@ has not been verified. Native publishing without Zig was also verified on
 Windows x64 and Linux x64 (WLinux); both executables passed a `--help` smoke check.
 Publishing emits FSharp.Core 11.0.101 AOT/trim warnings
 `IL3053` and `IL2104`; these remain visible and are not suppressed.
+
+The first transport/status implementation was additionally compiled in Release
+with warnings as errors and published/executed as `linux-x64` Native AOT on
+.NET 11.0.100. The expanded status CLI also reaches dependency code that emits
+`IL3053`/`IL2104` in FSharp.SystemCommandLine 2.3.1 (`SafeInputLists.protect`);
+FSharp.Core warnings remain. These are not suppressed. A successful publish and
+smoke checks verify the exercised paths, not every dependency path or platform.
+Windows and ARM execution of this change still require verification on those
+hosts. See [the validation report](docs/ssh-status-validation.md) for the exact limits.
 
 See [the implementation plan](wgctl_implementation_plan_en.md) for architecture,
 scope, and security requirements.

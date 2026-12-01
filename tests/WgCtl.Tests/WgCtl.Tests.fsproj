@@ -2,12 +2,16 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- The test assembly also supplies a harmless child-process probe. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="Tests.fs" />
+    <Compile Include="ProcessProbe.fs" />
   </ItemGroup>
 
   <ItemGroup>
