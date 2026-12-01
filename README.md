@@ -32,6 +32,15 @@ Native AOT is enabled in the project. `build` defaults to the current x64 host:
 `dotnet publish` using the project's AOT settings, without Zig discovery,
 cross-compilation targets, or changes to `PATH`.
 
+Helper publishes keep intermediate files and NuGet restore metadata under
+`artifacts/build/<host-RID>/<target-RID>/`, separate from the projects' normal
+`obj` directories used by Ionide. Windows and WSL builds therefore keep their
+package paths separate. Published executables still go to `artifacts/<target-RID>/`.
+
+If an older WSL build left Linux package paths in the normal `obj` directories,
+run `dotnet restore wgctl.slnx --force` from Windows, then reload the F# projects
+in Ionide if it still displays the previous loading error.
+
 ```powershell
 .\make.bat build                         # Windows x64 -> artifacts/win-x64/wgctl.exe
 .\make.bat build -r win-x64               # Explicit native Windows target

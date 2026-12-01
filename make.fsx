@@ -451,6 +451,9 @@ module Build =
             "Release"
             "-r"
             runtime
+            "--artifacts-path"
+            // Keep host-specific NuGet paths out of the editor's obj directory.
+            IO.Path.Combine(rootDir, "artifacts", "build", RuntimeInformation.RuntimeIdentifier, runtime)
             "--output"
             outputDirectory runtime
         ]
