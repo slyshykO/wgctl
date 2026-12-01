@@ -9,16 +9,22 @@ module IsMain =
         with _ ->
             $"Invalid path: {path}"
 
+    let private comparison =
+        if OperatingSystem.IsWindows() then
+            StringComparison.OrdinalIgnoreCase
+        else
+            StringComparison.Ordinal
+
+    // Resolve the entry path once, before this script changes its working directory.
+    let private entryFile =
+        let argv = fsi.CommandLineArgs
+
+        if argv.Length > 0 then fullPath argv.[0] else ""
+
     let isEntryScript thisFile =
-
-        let entryFile =
-            let argv = fsi.CommandLineArgs
-
-            if argv.Length > 0 then fullPath argv.[0] else ""
-
         not (String.IsNullOrWhiteSpace thisFile)
         && not (String.IsNullOrWhiteSpace entryFile)
-        && String.Equals(thisFile, entryFile, StringComparison.OrdinalIgnoreCase)
+        && String.Equals(thisFile, entryFile, comparison)
 
 [<Literal>]
 let rootDir = __SOURCE_DIRECTORY__
