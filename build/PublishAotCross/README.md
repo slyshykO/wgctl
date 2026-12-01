@@ -11,7 +11,7 @@ Only the build targets and wrappers are vendored here. The sample application,
 NuGet packaging project, and the source repository's Git metadata are not needed.
 wgctl has no build-time dependency on the original checkout.
 
-`build.fsx` opts in with `PublishAotCross=true` only for cross-builds. Matching
+`make.fsx` opts in with `PublishAotCross=true` only for cross-builds. Matching
 native x64 host builds (`win-x64` on Windows or `linux-x64` on Linux) run ordinary
 `dotnet publish` with `PublishAotCross=false`, without tool discovery or PATH
 filtering. With no `-r`, the script selects that native host target.

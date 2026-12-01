@@ -573,7 +573,7 @@ module Build =
                     "dotnet"
                     "fsi"
                     "--exec"
-                    "build.fsx"
+                    "make.fsx"
                     "--"
                     "build"
                     match requestedRuntime with
@@ -587,9 +587,9 @@ module Build =
 let usage () =
     System.Console.WriteLine(
         """Usage:
-  build.bat <subcommand> [options]
-  bash ./build.sh <subcommand> [options]
-  dotnet fsi --exec build.fsx -- <subcommand> [options]
+  make.bat <subcommand> [options]
+  bash ./make.sh <subcommand> [options]
+  dotnet fsi --exec make.fsx -- <subcommand> [options]
 
 Subcommands:
   tools        Find Zig and llvm-objcopy (including llvm-objcopy-XX) and print their versions and paths.

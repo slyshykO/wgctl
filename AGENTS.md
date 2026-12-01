@@ -20,11 +20,11 @@ Use the .NET 11 SDK selected by `global.json` (11.0.100 or a later stable 11.0 f
 - `dotnet build`: compile the project.
 - `dotnet test wgctl.slnx`: run `tests/WgCtl.Tests/WgCtl.Tests.fsproj`.
 - `dotnet run --project src/WgCtl.Cli -- --help`: inspect CLI usage.
-- `.\build.bat build` / `bash ./build.sh build`: publish natively for the current x64 host (`win-x64` or `linux-x64`) using ordinary `dotnet publish`, with no Zig dependency.
-- `.\build.bat build --wsl WLinux`: publish natively for Linux x64 inside the distribution.
-- `.\build.bat tools` / `bash ./build.sh tools`: discover Zig and llvm-objcopy.
-- `.\build.bat build -r linux-arm` / `bash ./build.sh build -r linux-arm`: publish with Zig to `artifacts/linux-arm/`; also supports x64/ARM64 and musl variants.
-- `.\build.bat build --wsl WLinux -r linux-arm64`: publish using the named WSL distribution's .NET 11 toolchain.
+- `.\make.bat build` / `bash ./make.sh build`: publish natively for the current x64 host (`win-x64` or `linux-x64`) using ordinary `dotnet publish`, with no Zig dependency.
+- `.\make.bat build --wsl WLinux`: publish natively for Linux x64 inside the distribution.
+- `.\make.bat tools` / `bash ./make.sh tools`: discover Zig and llvm-objcopy.
+- `.\make.bat build -r linux-arm` / `bash ./make.sh build -r linux-arm`: publish with Zig to `artifacts/linux-arm/`; also supports x64/ARM64 and musl variants.
+- `.\make.bat build --wsl WLinux -r linux-arm64`: publish using the named WSL distribution's .NET 11 toolchain.
 - `dotnet publish src/WgCtl.Cli/WgCtl.Cli.fsproj -c Release -r win-x64 -o artifacts/win-x64`: publish using the normal Windows native toolchain.
 
 The plan's `wgctl init`, `add`, and other commands are proposed interfaces, not existing functionality.

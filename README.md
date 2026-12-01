@@ -33,14 +33,14 @@ Native AOT is enabled in the project. `build` defaults to the current x64 host:
 cross-compilation targets, or changes to `PATH`.
 
 ```powershell
-.\build.bat build                         # Windows x64 -> artifacts/win-x64/wgctl.exe
-.\build.bat build -r win-x64               # Explicit native Windows target
-.\build.bat build --wsl WLinux             # Native Linux x64 build inside WLinux
+.\make.bat build                         # Windows x64 -> artifacts/win-x64/wgctl.exe
+.\make.bat build -r win-x64               # Explicit native Windows target
+.\make.bat build --wsl WLinux             # Native Linux x64 build inside WLinux
 ```
 
 ```sh
-bash ./build.sh build                     # Linux x64 -> artifacts/linux-x64/wgctl
-bash ./build.sh build -r linux-x64         # Explicit native Linux target
+bash ./make.sh build                     # Linux x64 -> artifacts/linux-x64/wgctl
+bash ./make.sh build -r linux-x64         # Explicit native Linux target
 ```
 
 Install the normal [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/#prerequisites):
@@ -93,23 +93,23 @@ process's `PATH`, as in the reference project.
 On Windows:
 
 ```powershell
-.\build.bat tools
-.\build.bat build -r linux-arm            # ARM32 with glibc
-.\build.bat build -r linux-musl-arm       # ARM32 with musl
-.\build.bat build -r linux-x64            # x64 Linux VPS
-.\build.bat build -r linux-arm64
-.\build.bat build --wsl WLinux -r linux-arm64
+.\make.bat tools
+.\make.bat build -r linux-arm            # ARM32 with glibc
+.\make.bat build -r linux-musl-arm       # ARM32 with musl
+.\make.bat build -r linux-x64            # x64 Linux VPS
+.\make.bat build -r linux-arm64
+.\make.bat build --wsl WLinux -r linux-arm64
 ```
 
 On Linux (including inside WSL):
 
 ```sh
-bash ./build.sh tools
-bash ./build.sh build -r linux-arm
-bash ./build.sh build --runtime linux-musl-arm
+bash ./make.sh tools
+bash ./make.sh build -r linux-arm
+bash ./make.sh build --runtime linux-musl-arm
 ```
 
-Both launchers run `dotnet fsi --exec build.fsx -- <command>`. Use `--help` for
+Both launchers run `dotnet fsi --exec make.fsx -- <command>`. Use `--help` for
 usage. Supported Linux target RIDs are `linux-x64`, `linux-arm`, `linux-arm64`,
 `linux-musl-x64`, `linux-musl-arm`, and `linux-musl-arm64`. Options are not forwarded
 to `dotnet publish`. The `--wsl` option requires a distribution name and uses the
