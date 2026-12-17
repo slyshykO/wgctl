@@ -633,19 +633,20 @@ module Clean =
         try
             if Directory.Exists path then
                 Directory.Delete(path, true)
+                Console.WriteLine($"Deleted `{path}`")
         with ex ->
             Console.Error.WriteLine($"Failed to delete {path}: {ex.Message}")
 
     let clean () =
-        let delDir = [
-                Path.Combine(rootDir, "artifacts") // artifacts/<RID> and artifacts/build/<RID>/<RID>
-                Path.Combine(rootDir, "src", "WgCtl.Cli", "bin")
-                Path.Combine(rootDir, "src", "WgCtl.Cli", "obj")
-            ]
-        delDir |> List.iter (fun x -> 
-            deleteDirectory x
-            System.Console.WriteLine($"Deleted `{x}`")
-            )
+        let cliDir = Path.Combine(rootDir, "src", "WgCtl.Cli")
+        deleteDirectory (Path.Combine(rootDir, "artifacts"))
+        deleteDirectory (Path.Combine(cliDir, "bin"))
+
+        // Keep NuGet's assets and generated imports in obj so Ionide can reload the project.
+        let objDir = DirectoryInfo(Path.Combine(cliDir, "obj"))
+
+        if objDir.Exists && not (objDir.Attributes.HasFlag FileAttributes.ReparsePoint) then
+            Directory.GetDirectories objDir.FullName |> Array.iter deleteDirectory
 
 let usage () =
     System.Console.WriteLine(
@@ -658,7 +659,7 @@ Subcommands:
   tools        Find Zig and llvm-objcopy (including llvm-objcopy-XX) and print their versions and paths.
   build        Publish wgctl as a Release Native AOT executable to artifacts/<RID>/.
   run          Run wgctl through dotnet run (Debug by default).
-  clean        Delete the artifacts directory.
+  clean        Remove published and CLI build outputs, keeping NuGet restore files for Ionide.
 
 Options:
   -h, --help          Show this help.

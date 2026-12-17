@@ -42,7 +42,9 @@
     <PackageReference Include="GitInfo" Version="3.6.1" />
   </ItemGroup>
 
-  <Target Name="SetGitDescribeLikeVersion" DependsOnTargets="GitVersion" BeforeTargets="GenerateAssemblyInfo;GetAssemblyVersion;GenerateNuspec;GetPackageContents">
+  <!-- Ionide can evaluate the project before NuGet restores GitInfo's targets. -->
+  <Target Name="SetGitDescribeLikeVersion" Condition="'$(GitInfoImported)' == 'true'"
+          DependsOnTargets="GitVersion" BeforeTargets="GenerateAssemblyInfo;GetAssemblyVersion;GenerateNuspec;GetPackageContents">
 
     <PropertyGroup>
       <!-- 1) If HEAD is exactly tagged, prefer that -->
