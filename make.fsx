@@ -625,6 +625,28 @@ module Build =
                 ]
                 None
 
+module Clean =
+    open System
+    open System.IO
+
+    let private deleteDirectory path =
+        try
+            if Directory.Exists path then
+                Directory.Delete(path, true)
+        with ex ->
+            Console.Error.WriteLine($"Failed to delete {path}: {ex.Message}")
+
+    let clean () =
+        let delDir = [
+                Path.Combine(rootDir, "artifacts") // artifacts/<RID> and artifacts/build/<RID>/<RID>
+                Path.Combine(rootDir, "src", "WgCtl.Cli", "bin")
+                Path.Combine(rootDir, "src", "WgCtl.Cli", "obj")
+            ]
+        delDir |> List.iter (fun x -> 
+            deleteDirectory x
+            System.Console.WriteLine($"Deleted `{x}`")
+            )
+
 let usage () =
     System.Console.WriteLine(
         """Usage:
@@ -636,6 +658,7 @@ Subcommands:
   tools        Find Zig and llvm-objcopy (including llvm-objcopy-XX) and print their versions and paths.
   build        Publish wgctl as a Release Native AOT executable to artifacts/<RID>/.
   run          Run wgctl through dotnet run (Debug by default).
+  clean        Delete the artifacts directory.
 
 Options:
   -h, --help          Show this help.
@@ -667,8 +690,9 @@ let main () =
         | Some _ when Args.hasSubcommand "tools" -> ToolDiscovery.printTools ()
         | Some _ when Args.hasSubcommand "build" -> Build.build ()
         | Some _ when Args.hasSubcommand "run" -> Run.run ()
+        | Some _ when Args.hasSubcommand "clean" -> Clean.clean ()
         | Some subcommand ->
-            System.Console.Error.WriteLine($"Unknown subcommand: {subcommand}")
+            System.Console.Error.WriteLine $"Unknown subcommand: {subcommand}"
             System.Environment.ExitCode <- 1
             usage ()
 
